@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "lang": "ru",
   "langName": "Русский",
-  "updatedAt": "2026-12-07T20:00:00.000Z",
-  "entries": {}
+  "updatedAt": "2026-12-07T19:37:15.232Z",
+  "entries": {
+    "Calm, configurable sounds for AI turns and attention events.": "Спокойные настраиваемые звуки для ходов ИИ и уведомлений."
+  }
 }
