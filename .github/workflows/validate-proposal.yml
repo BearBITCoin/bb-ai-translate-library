@@ -1,0 +1,180 @@
+name: Validate Community Proposals & Packs
+
+on:
+  issues:
+    types: [opened, edited]
+  pull_request:
+    paths:
+      - "guidelines/*.json"
+      - "packs/*.json"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  validate-issue:
+    if: github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'translation-proposal')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate ISO 639-1 language and JSON proposal safety
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ISO = new Set([
+              "aa","ab","ae","af","ak","am","an","ar","as","av","ay","az",
+              "ba","be","bg","bi","bm","bn","bo","br","bs","ca","ce","ch",
+              "co","cr","cs","cu","cv","cy","da","de","dv","dz","ee","el",
+              "en","eo","es","et","eu","fa","ff","fi","fj","fo","fr","fy",
+              "ga","gd","gl","gn","gu","gv","ha","he","hi","ho","hr","ht",
+              "hu","hy","hz","ia","id","ie","ig","ii","ik","io","is","it",
+              "iu","ja","jv","ka","kg","ki","kj","kk","kl","km","kn","ko",
+              "kr","ks","ku","kv","kw","ky","la","lb","lg","li","ln","lo",
+              "lt","lu","lv","mg","mh","mi","mk","ml","mn","mr","ms","mt",
+              "my","na","nb","nd","ne","ng","nl","nn","no","nr","nv","ny",
+              "oc","oj","om","or","os","pa","pi","pl","ps","pt","qu","rm",
+              "rn","ro","ru","rw","sa","sc","sd","se","sg","si","sk","sl",
+              "sm","sn","so","sq","sr","ss","st","su","sv","sw","ta","te",
+              "tg","th","ti","tk","tl","tn","to","tr","ts","tt","tw","ty",
+              "ug","uk","ur","uz","ve","vi","vo","wa","wo","xh","yi","yo",
+              "za","zh","zu"
+            ]);
+            const INJECTION_RE = /(ignore\s+(?:all\s+)?previous\s+instructions|system\s+prompt|<script\b|disregard\s+above)/i;
+
+            async function reject(reason) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: `Rejected automatically by proposal validator:\n\n- ${reason}`
+              });
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ["invalid-language"]
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                state: "closed"
+              });
+              core.setFailed(reason);
+            }
+
+            const body = context.payload.issue.body || "";
+            const fenceMatch = body.match(/```json\s*([\s\S]*?)```/i) || body.match(/(\{[\s\S]*\})/);
+            if (!fenceMatch) return reject("Missing JSON payload block in issue body.");
+
+            let data;
+            try { data = JSON.parse(fenceMatch[1]); }
+            catch (e) { return reject(`Invalid JSON syntax: ${e.message}`); }
+
+            const rawLang = typeof data.lang === "string" ? data.lang.trim() : "";
+            const base = rawLang.split("-")[0].toLowerCase();
+            if (!ISO.has(base)) {
+              return reject(`Language "${rawLang}" is not an official ISO 639-1 code. Custom languages remain local only.`);
+            }
+
+            const rules = Array.isArray(data.rules) ? data.rules : [];
+            const fixes = data.phraseFixes && typeof data.phraseFixes === "object" ? data.phraseFixes : {};
+            if (rules.length === 0 && Object.keys(fixes).length === 0) {
+              return reject("Proposal must include at least one contextual rule or phrase fix.");
+            }
+            if (rules.length > 50 || Object.keys(fixes).length > 200) {
+              return reject("Too many entries in a single proposal.");
+            }
+
+            for (const r of rules) {
+              if (!r || typeof r.topic !== "string" || typeof r.guidance !== "string" || typeof r.exampleSource !== "string" || typeof r.exampleGood !== "string") {
+                return reject("Each rule must contain string fields: topic, guidance, exampleSource, exampleGood.");
+              }
+              const joined = `${r.topic}\n${r.guidance}\n${r.exampleSource}\n${r.exampleGood}\n${r.exampleAvoid || ""}`;
+              if (joined.length > 1500 || INJECTION_RE.test(joined)) {
+                return reject("Rule failed safety/length/anti-injection validation.");
+              }
+            }
+
+            for (const [src, tr] of Object.entries(fixes)) {
+              if (typeof tr !== "string" || !tr.trim() || tr.length > 2500 || INJECTION_RE.test(tr)) {
+                return reject(`Phrase fix for "${src}" failed safety check.`);
+              }
+              for (const tok of src.match(/`[^`\n]+`|https?:\/\/\S+|--[A-Za-z][\w-]*|\{\d+\}/g) || []) {
+                if (!tr.includes(tok)) {
+                  return reject(`Phrase translation for "${src}" dropped protected token ${tok}.`);
+                }
+              }
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ["validated"]
+            });
+
+  validate-pr-files:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate guidelines/*.json and packs/*.json
+        run: |
+          node - <<'EOF'
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const ISO = new Set([
+            "aa","ab","ae","af","ak","am","an","ar","as","av","ay","az",
+            "ba","be","bg","bi","bm","bn","bo","br","bs","ca","ce","ch",
+            "co","cr","cs","cu","cv","cy","da","de","dv","dz","ee","el",
+            "en","eo","es","et","eu","fa","ff","fi","fj","fo","fr","fy",
+            "ga","gd","gl","gn","gu","gv","ha","he","hi","ho","hr","ht",
+            "hu","hy","hz","ia","id","ie","ig","ii","ik","io","is","it",
+            "iu","ja","jv","ka","kg","ki","kj","kk","kl","km","kn","ko",
+            "kr","ks","ku","kv","kw","ky","la","lb","lg","li","ln","lo",
+            "lt","lu","lv","mg","mh","mi","mk","ml","mn","mr","ms","mt",
+            "my","na","nb","nd","ne","ng","nl","nn","no","nr","nv","ny",
+            "oc","oj","om","or","os","pa","pi","pl","ps","pt","qu","rm",
+            "rn","ro","ru","rw","sa","sc","sd","se","sg","si","sk","sl",
+            "sm","sn","so","sq","sr","ss","st","su","sv","sw","ta","te",
+            "tg","th","ti","tk","tl","tn","to","tr","ts","tt","tw","ty",
+            "ug","uk","ur","uz","ve","vi","vo","wa","wo","xh","yi","yo",
+            "za","zh","zu"
+          ]);
+          const INJECTION_RE = /(ignore\s+(?:all\s+)?previous\s+instructions|system\s+prompt|<script\b|disregard\s+above)/i;
+
+          for (const dir of ["guidelines", "packs"]) {
+            if (!fs.existsSync(dir)) continue;
+            for (const file of fs.readdirSync(dir)) {
+              if (!file.endsWith(".json")) throw new Error(`Unexpected file ${dir}/${file}`);
+              const code = file.slice(0, -5).split("-")[0].toLowerCase();
+              if (!ISO.has(code)) throw new Error(`Invalid ISO 639-1 filename: ${dir}/${file}`);
+              const data = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+              if (data.schemaVersion !== 1 || !data.lang) throw new Error(`Invalid schema in ${dir}/${file}`);
+              if (data.lang.split("-")[0].toLowerCase() !== code) throw new Error(`Language mismatch in ${dir}/${file}`);
+              if (dir === "guidelines") {
+                if (!Array.isArray(data.rules)) throw new Error(`Missing rules array in ${file}`);
+                for (const r of data.rules) {
+                  const text = `${r.topic}\n${r.guidance}\n${r.exampleSource}\n${r.exampleGood}\n${r.exampleAvoid || ""}`;
+                  if (INJECTION_RE.test(text)) throw new Error(`Blocked unsafe guideline in ${file}`);
+                }
+              } else {
+                for (const [src, tr] of Object.entries(data.entries || {})) {
+                  if (typeof tr !== "string" || !tr.trim() || INJECTION_RE.test(tr)) {
+                    throw new Error(`Unsafe translation for "${src}" in ${file}`);
+                  }
+                  for (const tok of src.match(/`[^`\n]+`|https?:\/\/\S+|--[A-Za-z][\w-]*|\{\d+\}/g) || []) {
+                    if (!tr.includes(tok)) throw new Error(`Dropped protected token ${tok} in ${file}`);
+                  }
+                }
+              }
+            }
+          }
+          console.log("All guideline and language pack files validated.");
+          EOF

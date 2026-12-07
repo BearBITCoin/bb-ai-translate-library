@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "lang": "uk",
+  "langName": "Українська",
+  "updatedAt": "2026-12-07T20:00:00.000Z",
+  "rules": [
+    {
+      "id": "uk-working-status",
+      "topic": "Active agent / loading status",
+      "guidance": "Translate 'Working...' as natural ongoing verb 'Працює...' (never literal nouns like 'Робіття...').",
+      "exampleSource": "Working...",
+      "exampleGood": "Працює...",
+      "exampleAvoid": "Робіття...",
+      "votes": 1
+    },
+    {
+      "id": "uk-thread-term",
+      "topic": "BB 'Thread' terminology",
+      "guidance": "In BB IDE UI, translate 'Thread' as 'Тред' or 'Діалог' depending on context (headings/actions), never physical 'Потік' or 'Нитка'.",
+      "exampleSource": "New thread",
+      "exampleGood": "Новий тред",
+      "exampleAvoid": "Новий потік / Нова нитка",
+      "votes": 1
+    },
+    {
+      "id": "uk-pin-action",
+      "topic": "Pin / Unpin actions",
+      "guidance": "Use 'Закріпити' / 'Відкріпити' for Pin / Unpin actions in sidebars and notifications.",
+      "exampleSource": "Pin thread",
+      "exampleGood": "Закріпити тред",
+      "exampleAvoid": "Приколоти",
+      "votes": 1
+    },
+    {
+      "id": "uk-skill-term",
+      "topic": "Agent Skills",
+      "guidance": "Translate 'Skills' in BB navigation and plugin capabilities as 'Навички' (singular 'Навичка').",
+      "exampleSource": "Search skills...",
+      "exampleGood": "Пошук навичок...",
+      "exampleAvoid": "Скіли",
+      "votes": 1
+    },
+    {
+      "id": "uk-keep-tech-terms",
+      "topic": "Brands, providers, and technical identifiers",
+      "guidance": "Keep product/provider names (BB, Claude, Claude Code, Codex, Antigravity, GitHub, MCP, ACP), CLI commands, `--flags`, paths, and placeholders `{0}` verbatim.",
+      "exampleSource": "Run `bb status` with --json",
+      "exampleGood": "Виконайте `bb status` із --json",
+      "exampleAvoid": "",
+      "votes": 1
+    }
+  ]
+}

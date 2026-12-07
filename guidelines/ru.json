@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "lang": "ru",
+  "langName": "Русский",
+  "updatedAt": "2026-12-07T20:00:00.000Z",
+  "rules": [
+    {
+      "id": "ru-working-status",
+      "topic": "Active agent status",
+      "guidance": "Translate 'Working...' as natural ongoing verb 'Работает...' (avoid awkward gerunds/nouns).",
+      "exampleSource": "Working...",
+      "exampleGood": "Работает...",
+      "exampleAvoid": "",
+      "votes": 1
+    },
+    {
+      "id": "ru-thread-term",
+      "topic": "BB 'Thread' terminology",
+      "guidance": "In BB IDE UI, translate 'Thread' as 'Диалог' or 'Тред' depending on button length, never 'Поток' or 'Нить'.",
+      "exampleSource": "New thread",
+      "exampleGood": "Новый диалог",
+      "exampleAvoid": "Новый поток",
+      "votes": 1
+    },
+    {
+      "id": "ru-skill-term",
+      "topic": "Agent Skills",
+      "guidance": "Translate 'Skills' in BB UI as 'Навыки' (singular 'Навык').",
+      "exampleSource": "Search skills...",
+      "exampleGood": "Поиск навыков...",
+      "exampleAvoid": "",
+      "votes": 1
+    },
+    {
+      "id": "ru-keep-tech-terms",
+      "topic": "Brands, providers, and technical identifiers",
+      "guidance": "Keep product/provider names (BB, Claude, Claude Code, Codex, Antigravity, GitHub, MCP, ACP), CLI commands, `--flags`, paths, and `{0}` placeholders verbatim.",
+      "exampleSource": "Run `bb status` with --json",
+      "exampleGood": "Выполните `bb status` с --json",
+      "exampleAvoid": "",
+      "votes": 1
+    }
+  ]
+}

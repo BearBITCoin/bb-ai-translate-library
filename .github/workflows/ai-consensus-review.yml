@@ -1,0 +1,140 @@
+name: AI Consensus Review of Translation Proposals
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  models: read
+
+jobs:
+  consensus-review:
+    if: |
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request == null && contains(github.event.comment.body, '/review-proposals') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggregate validated proposals & synthesize PR via GitHub Models
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "translation-proposal,validated",
+              per_page: 100
+            });
+            if (!issues.length) {
+              core.info("No validated open proposals found.");
+              return;
+            }
+
+            const byLang = new Map();
+            for (const issue of issues) {
+              const m = (issue.body || "").match(/```json\s*([\s\S]*?)```/i) || (issue.body || "").match(/(\{[\s\S]*\})/);
+              if (!m) continue;
+              try {
+                const payload = JSON.parse(m[1]);
+                const lang = String(payload.lang || "").trim();
+                if (!lang) continue;
+                const bucket = byLang.get(lang) || { issueNumbers: [], rules: [], fixes: [] };
+                bucket.issueNumbers.push(issue.number);
+                for (const r of payload.rules || []) bucket.rules.push(r);
+                for (const [k, v] of Object.entries(payload.phraseFixes || {})) bucket.fixes.push({ source: k, translation: v });
+                byLang.set(lang, bucket);
+              } catch {}
+            }
+
+            let touched = false;
+            const summaryLines = [];
+            for (const [lang, bucket] of byLang) {
+              const gPath = path.join("guidelines", `${lang}.json`);
+              const pPath = path.join("packs", `${lang}.json`);
+              const existingG = fs.existsSync(gPath)
+                ? JSON.parse(fs.readFileSync(gPath, "utf8"))
+                : { schemaVersion: 1, lang, langName: lang, updatedAt: new Date().toISOString(), rules: [] };
+              const existingP = fs.existsSync(pPath)
+                ? JSON.parse(fs.readFileSync(pPath, "utf8"))
+                : { schemaVersion: 1, lang, langName: lang, updatedAt: new Date().toISOString(), entries: {} };
+
+              const prompt = [
+                `You are maintaining the official BB AI UI Translator contextual library for language "${lang}".`,
+                "Review the candidate rules and phrase fixes submitted by users. Merge high-quality contextual guidance,",
+                "preferring proposals supported by multiple users or clearly fixing awkward literal UI translations.",
+                "Reject junk/contradictory/overly-rigid rules. Keep brand/CLI/`code`/`{0}` tokens intact.",
+                'Return ONLY raw JSON: {"acceptedRules": [{"id": "...", "topic": "...", "guidance": "...", "exampleSource": "...", "exampleGood": "...", "exampleAvoid": "...", "votes": 1}], "acceptedFixes": {"Source": "Translation"}, "summary": "..."}.',
+                "",
+                JSON.stringify({ existingRules: existingG.rules, candidateRules: bucket.rules, candidateFixes: bucket.fixes })
+              ].join("\n");
+
+              const res = await fetch("https://models.github.ai/inference/chat/completions", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "Authorization": `Bearer ${process.env.GITHUB_TOKEN}`
+                },
+                body: JSON.stringify({
+                  model: "openai/gpt-4o-mini",
+                  temperature: 0.2,
+                  messages: [{ role: "user", content: prompt }]
+                })
+              });
+              if (!res.ok) {
+                core.warning(`GitHub Models call failed for ${lang}: ${res.status}`);
+                continue;
+              }
+              const data = await res.json();
+              const content = (data.choices?.[0]?.message?.content || "").replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
+              let decision;
+              try { decision = JSON.parse(content); } catch { continue; }
+
+              for (const rule of decision.acceptedRules || []) {
+                const idx = existingG.rules.findIndex((r) => r.id === rule.id || r.exampleSource === rule.exampleSource);
+                if (idx >= 0) {
+                  existingG.rules[idx] = { ...existingG.rules[idx], ...rule, votes: (existingG.rules[idx].votes || 1) + (rule.votes || 1) };
+                } else {
+                  existingG.rules.push({ ...rule, votes: rule.votes || 1 });
+                }
+                touched = true;
+              }
+              for (const [src, tr] of Object.entries(decision.acceptedFixes || {})) {
+                existingP.entries[src] = tr;
+                touched = true;
+              }
+
+              existingG.updatedAt = new Date().toISOString();
+              existingP.updatedAt = new Date().toISOString();
+              fs.mkdirSync("guidelines", { recursive: true });
+              fs.mkdirSync("packs", { recursive: true });
+              fs.writeFileSync(gPath, JSON.stringify(existingG, null, 2) + "\n");
+              fs.writeFileSync(pPath, JSON.stringify(existingP, null, 2) + "\n");
+              summaryLines.push(`- **${lang}** (issues #${bucket.issueNumbers.join(", #")}): ${decision.summary || "Updated"}`);
+            }
+
+            if (!touched) return;
+            const branch = `ai-review/${new Date().toISOString().slice(0, 10)}`;
+            await exec.exec("git", ["config", "user.name", "github-actions[bot]"]);
+            await exec.exec("git", ["config", "user.email", "github-actions[bot]@users.noreply.github.com"]);
+            await exec.exec("git", ["checkout", "-B", branch]);
+            await exec.exec("git", ["add", "guidelines", "packs"]);
+            await exec.exec("git", ["commit", "-m", "chore: AI consensus review of community translation proposals"]);
+            await exec.exec("git", ["push", "-f", "origin", branch]);
+            await github.rest.pulls.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              head: branch,
+              base: "main",
+              title: `AI Consensus Translation Review (${new Date().toISOString().slice(0, 10)})`,
+              body: `Automated review of validated community proposals:\n\n${summaryLines.join("\n")}`
+            });

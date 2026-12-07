@@ -1,0 +1,17 @@
+name: Translation Proposal
+description: Submit AI-distilled contextual translation rules or UI phrase improvements
+title: "[Proposal][uk] Contextual translation improvement"
+labels: ["translation-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is used by **AI UI Translator** (`bb-plugin-ai-translate`) or contributors to propose improvements to official ISO 639-1 languages.
+        Valid proposals are automatically checked for official ISO 639-1 language codes and reviewed periodically by the AI consensus workflow.
+  - type: textarea
+    id: payload
+    attributes:
+      label: Proposal JSON
+      description: JSON block containing `lang`, `langName`, `rules`, and optional `phraseFixes`.
+    validations:
+      required: true
