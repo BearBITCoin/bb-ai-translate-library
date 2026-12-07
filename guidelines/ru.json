@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "lang": "ru",
   "langName": "Русский",
-  "updatedAt": "2026-12-07T19:37:13.355Z",
+  "updatedAt": "2026-12-08T01:15:00.000Z",
   "rules": [
     {
       "id": "ru-working-status",
@@ -47,6 +47,33 @@
       "exampleSource": "Calm sounds for AI turns",
       "exampleGood": "Спокойные настраиваемые звуки для ходов ИИ",
       "exampleAvoid": "Спокойные, настраиваемые звуки для смен AI",
+      "votes": 1
+    },
+    {
+      "id": "ru-keep-entities-and-reasoning",
+      "topic": "Keep plugins, providers, models, and reasoning verbatim",
+      "guidance": "Keep plugin names, provider names, model names, and reasoning levels (None, Minimal, Low, Medium, High, XHigh, Extra High, Max, Ultracode) in original English.",
+      "exampleSource": "Claude Opus 5.5 Medium",
+      "exampleGood": "Claude Opus 5.5 Medium",
+      "exampleAvoid": "Claude Opus 5.5 Средний",
+      "votes": 1
+    },
+    {
+      "id": "ru-natural-ide-terms",
+      "topic": "Composer, bug, and fallback terminology",
+      "guidance": "Translate 'Composer' as 'Поле ввода' (never 'Композитор'), 'Bug' as 'Ошибка' (never 'bug'), and 'Fallback' as 'Резервный аккаунт' or 'Резервный вариант'.",
+      "exampleSource": "Report a bug",
+      "exampleGood": "Сообщить об ошибке",
+      "exampleAvoid": "Сообщить о bug",
+      "votes": 1
+    },
+    {
+      "id": "ru-pure-cyrillic-no-cjk",
+      "topic": "Pure Russian output without CJK or English slop",
+      "guidance": "Write complete, pure, idiomatic Russian. Never mix Chinese/CJK characters or leave untranslated English prose fragments inside Russian sentences.",
+      "exampleSource": "Warning pulse",
+      "exampleGood": "Пульс предупреждения",
+      "exampleAvoid": "Струбчатый警告",
       "votes": 1
     }
   ]
