@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "lang": "ru",
   "langName": "Русский",
-  "updatedAt": "2026-12-07T20:00:00.000Z",
+  "updatedAt": "2026-12-07T19:37:13.355Z",
   "rules": [
     {
       "id": "ru-working-status",
@@ -38,6 +38,15 @@
       "exampleSource": "Run `bb status` with --json",
       "exampleGood": "Выполните `bb status` с --json",
       "exampleAvoid": "",
+      "votes": 1
+    },
+    {
+      "id": "ru-ai-turns-in-ui-hta6wt",
+      "topic": "AI turns in UI",
+      "guidance": "'AI turns' refers to agent responses, not 'shifts'. Use 'ходы ИИ' for turns and 'уведомлений' for events/notifications.",
+      "exampleSource": "Calm sounds for AI turns",
+      "exampleGood": "Спокойные настраиваемые звуки для ходов ИИ",
+      "exampleAvoid": "Спокойные, настраиваемые звуки для смен AI",
       "votes": 1
     }
   ]
