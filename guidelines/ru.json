@@ -84,6 +84,15 @@
       "exampleGood": "Масштабируйте колёсиком мыши, жестом двумя пальцами или кнопками + и −",
       "exampleAvoid": "Прокручивайте, щипайте или используйте + и −",
       "votes": 1
+    },
+    {
+      "id": "ru-dev-terms-clarity",
+      "topic": "Developer & design terminology by context",
+      "guidance": "Prioritize clear comprehension in Russian developer UI. Standard terms (Git, Commit, Pull request, Diff, Merge, Mark ready) may stay in English when clearer than clumsy literal translations. Use domain-accurate Russian by UI section: Git 'Branch' -> 'Ветка' (never 'Филиал'), Typography 'Tracking' -> 'Трекинг' (never 'Отслеживание'), Shadow 'Spread' -> 'Растяжение' (never 'Следствие'), Theme 'Lines' -> 'Линии', 'social crop' -> 'обрезка для соцсетей'.",
+      "exampleSource": "Show the pull request's status, Mark ready and merge above the composer.",
+      "exampleGood": "Показывать статус pull request, Mark ready и merge над полем ввода.",
+      "exampleAvoid": "Показывать статус pull request, Готовый и слияние над композитором",
+      "votes": 1
     }
   ]
 }
