@@ -75,6 +75,15 @@
       "exampleGood": "Пульс предупреждения",
       "exampleAvoid": "Струбчатый警告",
       "votes": 1
+    },
+    {
+      "id": "ru-natural-gestures-and-ui-terms",
+      "topic": "Avoid literal UX calques in Russian",
+      "guidance": "Translate UI gestures and idioms naturally: 'pinch to zoom' -> 'жест двумя пальцами' (never 'щипок'/'щипайте'), 'breadcrumbs' -> 'навигационная цепочка' or 'путь' (never 'хлебные крошки'), 'keyboard shortcuts' -> 'горячие клавиши' (never 'ярлыки'), 'approvals' -> 'подтверждения' (never 'утверждения'), 'project checkout' -> 'рабочая копия проекта' (never 'проверка проекта' or 'чекаут').",
+      "exampleSource": "Scroll, pinch or use + and − to zoom",
+      "exampleGood": "Масштабируйте колёсиком мыши, жестом двумя пальцами или кнопками + и −",
+      "exampleAvoid": "Прокручивайте, щипайте или используйте + и −",
+      "votes": 1
     }
   ]
 }
